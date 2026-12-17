@@ -85,6 +85,25 @@ Open `http://localhost:3000`, then either **Take a demo** or sign in at `/login`
 
 Never commit the real `OWNER_CODE`; `.env` is git-ignored.
 
+### Your own production build
+
+`npm run prod` builds and serves a production build of your copy (output in `.next-prod`, so it can run beside `npm run dev`). Each person runs it against their own database and their own owner code; nothing from this repository's deployment is shared.
+
+```bash
+cp .env.example .env
+# In .env:
+#   DATABASE_URL        your own Postgres (a local database or a Neon project)
+#   BETTER_AUTH_SECRET  openssl rand -base64 32  (the example value is refused)
+#   OWNER_CODE          a long random code; it is your only login
+#   BETTER_AUTH_URL, NEXT_PUBLIC_APP_URL  the origin you open, e.g. http://localhost:3000
+npm run db:migrate
+npm run prod               # PORT=4000 npm run prod for another port
+```
+
+- Session cookies are marked Secure only when `BETTER_AUTH_URL` is `https://`. On `http://localhost` they are not, so Safari keeps them.
+- Production accepts plain http only on `localhost`/`127.0.0.1` (`lib/env.ts`). To open it from another device, serve it behind https and set both URLs to that `https://` origin.
+- `npm run prod` uses Unix shell syntax (macOS, Linux, WSL).
+
 ---
 
 ## 6. Deploying on Vercel

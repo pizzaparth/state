@@ -13,8 +13,10 @@ import * as schema from "@/db/schema";
  *
  * No email, password reset, verification or social sign-in exists.
  */
+const baseURL = process.env.BETTER_AUTH_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : undefined);
+
 export const auth = betterAuth({
-  baseURL: process.env.BETTER_AUTH_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : undefined),
+  baseURL,
   database: drizzleAdapter(db, {
     provider: "pg",
     schema: {
@@ -54,7 +56,11 @@ export const auth = betterAuth({
     },
   },
   advanced: {
-    useSecureCookies: process.env.NODE_ENV === "production",
+    // Secure cookies follow the origin's scheme, not NODE_ENV. A production build served
+    // over plain http (npm run prod on http://localhost) must not mark them Secure:
+    // Safari drops Secure cookies on http://localhost (Chrome and Firefox keep them), so
+    // the owner's sign-in succeeded but no session cookie was stored.
+    useSecureCookies: baseURL ? baseURL.startsWith("https://") : process.env.NODE_ENV === "production",
   },
   // Must stay last: lets Server Actions set auth cookies
   plugins: [nextCookies()],
